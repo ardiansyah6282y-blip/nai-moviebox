@@ -20,9 +20,16 @@ const [trending, home, catalog, details] = await Promise.all([
 ]);
 
 const seen = new Set(); const top = [];
-const pool = [...trending.items,
+const isIndoVar = i => /indonesia|bahasa/i.test(i.label || '') || /indonesia/i.test(i.dubLanguage || '');
+// Prioritas: varian dub/label Indonesia (termasuk Teach You a Lesson Indonesia),
+// lalu trending/teratas, lalu katalog berlabel Indonesia/sub Indo.
+const indoVars = catalog.filter(isIndoVar)
+  .sort((a, b) => (/teach you a lesson/i.test(b.baseTitle || b.title) ? 1 : 0)
+    - (/teach you a lesson/i.test(a.baseTitle || a.title) ? 1 : 0)
+    || (b.imdbVotes || 0) - (a.imdbVotes || 0));
+const pool = [...indoVars.slice(0, Math.ceil(STREAM_LIMIT / 2)), ...trending.items,
   ...home.sections.filter(x => /popular|trending|new release/i.test(x.title)).flatMap(x => x.items),
-  ...catalog];
+  ...catalog.filter(i => i.indo), ...catalog];
 // Selang-seling series & film supaya keduanya kebagian prefetch
 const uniq = pool.filter(i => i?.subjectId && i?.detailPath && !seen.has(i.subjectId) && seen.add(i.subjectId));
 const seriesPool = uniq.filter(i => i.type === 'series'), filmPool = uniq.filter(i => i.type !== 'series');
