@@ -233,7 +233,7 @@ async function playEp(season,ep){
    });
    if(/\.m3u8(\?|$)/i.test(s.url)&&window.Hls&&Hls.isSupported()){
      hls=new Hls();hls.loadSource(s.url);hls.attachMedia(v);
-   } else v.src=s.url;
+   } else v.src=API_BASE+'/api/proxy?url='+encodeURIComponent(s.url);
    v.currentTime=t; v.play().catch(()=>{});
    $('#playNote').textContent=`${cur.title}${ep?' • S'+season+' E'+ep:''} • ${s.resolution}p`+
      ((data.subtitles||[]).length?' • subtitle '+data.subtitles.map(x=>x.label).join(', '):'');
