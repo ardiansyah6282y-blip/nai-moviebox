@@ -61,7 +61,7 @@ select{background:#1c1c38;color:#fff;border:1px solid rgba(255,255,255,.2);borde
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DATA={}, view='home', genre='Semua', heroIdx=0, heroTimer, cur=null, curStream=null, hls=null;
+let DATA={}, view='home', genre='Semua', lang='Semua Bahasa', shown=240, heroIdx=0, heroTimer, cur=null, curStream=null, hls=null;
 const j=async n=>(await fetch('data/'+n)).json();
 async function load(){
  [DATA.home,DATA.trending,DATA.hot,DATA.catalog,DATA.details,DATA.meta,DATA.streamIdx]=await Promise.all([
@@ -76,7 +76,7 @@ function renderNav(){
  const tabs=[['home','Beranda'],['movie','Film'],['series','Series'],['anime','Anime'],['trending','Trending'],['catalog','Katalog']];
  $('#nav').innerHTML=tabs.map(([v,t])=>`<button class="${view===v?'on':''}" onclick="show('${v}')">${t}</button>`).join('');
 }
-function show(v){view=v;genre='Semua';renderNav();render();scrollTo({top:0,behavior:'smooth'})}
+function show(v){view=v;genre='Semua';lang='Semua Bahasa';shown=240;renderNav();render();scrollTo({top:0,behavior:'smooth'})}
 function heroItems(){return (DATA.home.banners||[]).filter(b=>b.detailPath).slice(0,8)}
 function renderHero(){
  const items=heroItems(); if(!items.length)return;
@@ -92,7 +92,7 @@ function renderHero(){
 function card(i,prog){
  if(!i||!i.title)return '';
  return `<div class="card" onclick="openDetail('${i.subjectId}','${esc(i.detailPath||'')}')">
-  <div class="rel"><span class="badge">${DATA.streamSet.has(i.subjectId)?'▶ Play':esc(i.type||'')}</span>
+  <div class="rel"><span class="badge">${DATA.streamSet.has(i.subjectId)?'▶ Play':esc(i.type||'')}${i.label?' • '+esc(i.label):(i.dubLanguage?' • '+esc(i.dubLanguage):'')}</span>
   <img loading="lazy" src="${esc(i.cover||'')}" alt=""></div>
   ${prog?`<div class="prog"><i style="width:${prog}%"></i></div>`:''}
   <div class="t">${esc(i.title)}</div>
@@ -101,12 +101,21 @@ function card(i,prog){
 function row(title,items){items=(items||[]).filter(i=>i&&i.title);return items.length?
  `<h2>${esc(title)}</h2><div class="row">${items.map(i=>card(i)).join('')}</div>`:''}
 function genresOf(items){return ['Semua',...new Set(items.flatMap(i=>i.genres||[]))].slice(0,30)}
+function langsOf(items){
+ const c={}; items.forEach(i=>(i.languages||[]).forEach(l=>c[l]=(c[l]||0)+1));
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([l])=>l);
+ return ['Semua Bahasa','Indonesia',...top.filter(l=>!/indonesia/i.test(l))];
+}
 function gridView(title,items){
- const gs=genresOf(items);
- const list=genre==='Semua'?items:items.filter(i=>(i.genres||[]).includes(genre));
- return `<h2>${esc(title)} <span class="small">(${list.length})</span></h2>
-  <div class="controls">${gs.map(g=>`<button class="chip ${genre===g?'on':''}" onclick="genre='${esc(g)}';render()">${esc(g)}</button>`).join('')}</div>
-  <div class="grid">${list.slice(0,240).map(i=>card(i)).join('')}</div>`;
+ const gs=genresOf(items), ls=langsOf(items);
+ let list=genre==='Semua'?items:items.filter(i=>(i.genres||[]).includes(genre));
+ if(lang==='Indonesia') list=list.filter(i=>i.indo);
+ else if(lang!=='Semua Bahasa') list=list.filter(i=>(i.languages||[]).includes(lang));
+ return `<h2>${esc(title)} <span class="small">(${list.length} judul)</span></h2>
+  <div class="controls">${ls.map(l=>`<button class="chip ${lang===l?'on':''}" onclick="lang='${esc(l)}';shown=240;render()">${esc(l)}</button>`).join('')}</div>
+  <div class="controls">${gs.map(g=>`<button class="chip ${genre===g?'on':''}" onclick="genre='${esc(g)}';shown=240;render()">${esc(g)}</button>`).join('')}</div>
+  <div class="grid">${list.slice(0,shown).map(i=>card(i)).join('')}</div>
+  ${list.length>shown?`<p style="text-align:center"><button class="btn ghost" onclick="shown+=240;render()">Muat lagi (${list.length-shown} tersisa)</button></p>`:''}`;
 }
 function render(){
  const c=$('#content');
@@ -122,9 +131,9 @@ function render(){
 function searchFor(k){$('#q').value=k;doSearch(k)}
 function doSearch(k){
  k=k.trim().toLowerCase(); if(!k){render();return}
- const list=DATA.catalog.filter(i=>(i.title+' '+(i.genres||[]).join(' ')+' '+(i.country||'')).toLowerCase().includes(k));
+ const list=DATA.catalog.filter(i=>(i.title+' '+(i.baseTitle||'')+' '+(i.label||'')+' '+(i.dubLanguage||'')+' '+(i.languages||[]).join(' ')+' '+(i.indo?'indonesia indo sub indo dub indo':'')+' '+(i.genres||[]).join(' ')+' '+(i.country||'')).toLowerCase().includes(k));
  $('#content').innerHTML=`<h2>Hasil “${esc(k)}” <span class="small">(${list.length})</span></h2>
-  <div class="grid">${list.slice(0,240).map(i=>card(i)).join('')||'<p>Tidak ketemu di katalog.</p>'}</div>`;
+  <div class="grid">${list.slice(0,480).map(i=>card(i)).join('')||'<p>Tidak ketemu di katalog.</p>'}</div>`;
 }
 $('#q').addEventListener('input',e=>doSearch(e.target.value));
 
@@ -149,10 +158,13 @@ async function openDetail(subjectId,detailPath){
    <div style="flex:1;min-width:240px"><h2 style="margin-top:0">${esc(cur.title)}</h2>
     <div class="meta"><span>${esc(cur.type||'')}</span><span>${esc((cur.releaseDate||'').slice(0,4))}</span>
     <span>⭐ ${cur.imdbRating||'-'}</span><span>${esc(cur.country||'')}</span>
-    <span>${esc((cur.genres||[]).join(', '))}</span></div>
+    <span>${esc((cur.genres||[]).join(', '))}</span>
+    ${cur.label?`<span>🌐 ${esc(cur.label)}</span>`:''}${cur.dubLanguage?`<span>🎙 ${esc(cur.dubLanguage)}</span>`:''}
+    ${cur.indo?'<span>🇮🇩 Indonesia</span>':''}</div>
     <p class="small">${esc(cur.description||'')}</p>
     <div id="playerBox"></div></div></div>
   <div id="epBox"></div>
+  ${(cur.dubs||[]).length>1?`<h2>Varian Bahasa</h2><div class="controls">${cur.dubs.map(d=>`<button class="chip ${d.subjectId===cur.subjectId?'on':''}" onclick="openDetail('${d.subjectId}','${esc(d.detailPath)}')">${esc(d.language)}</button>`).join('')}</div>`:''}
   ${(cur.stars||[]).length?`<h2>Pemeran</h2><div class="cast">${cur.stars.slice(0,20).map(s=>`<div><img src="${esc(s.avatar||'')}" loading="lazy"><br>${esc(s.name)}<br><span class="small">${esc(s.character||'')}</span></div>`).join('')}</div>`:''}
   ${(cur.recommendations||[]).length?row('Rekomendasi',cur.recommendations):''}`;
  $('#modal').classList.add('open'); document.body.style.overflow='hidden';
