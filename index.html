@@ -63,6 +63,7 @@ select{background:#1c1c38;color:#fff;border:1px solid rgba(255,255,255,.2);borde
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA={}, view='home', genre='Semua', lang='Semua Bahasa', shown=240, heroIdx=0, heroTimer, cur=null, curStream=null, hls=null;
 const j=async n=>(await fetch('data/'+n)).json();
+const API_BASE='https://nai-moviebox-api.vercel.app';
 async function load(){
  [DATA.home,DATA.trending,DATA.hot,DATA.catalog,DATA.details,DATA.meta,DATA.streamIdx]=await Promise.all([
   j('home.json'),j('trending.json'),j('hot.json'),j('catalog.json'),j('details.json'),j('meta.json'),
@@ -179,9 +180,11 @@ function renderPlayer(isSeries,seasons){
  const fallback=`<p><a href="${esc(cur.url||('https://moviebox01.com/detail/'+cur.detailPath))}" target="_blank" rel="noopener">
    <button class="btn ghost">Buka di sumber ↗</button></a></p>
    <p class="small">Stream internal tersedia untuk judul teratas; judul/episode ini belum ter-prefetch.</p>`;
- if(!curStream){box.innerHTML=fallback;epBox.innerHTML='';return}
- const keys=Object.keys(curStream.episodes||{});
- if(!keys.length){box.innerHTML=fallback;return}
+ if(!curStream)curStream={episodes:{}};
+ let keys=Object.keys(curStream.episodes||{});
+ if(isSeries&&seasons.length){keys=[...new Set([...keys,...seasons.flatMap(s=>Array.from({length:s.maxEpisode||0},(_,i)=>s.season+'-'+(i+1)))])]}
+ if(!keys.length)keys=[isSeries?'1-1':'0-0'];
+ curStream._keys=keys;
  const seasonList=[...new Set(keys.map(k=>+k.split('-')[0]))].sort((a,b)=>a-b);
  box.innerHTML=`<video id="vid" controls playsinline crossorigin="anonymous"></video>
   <div class="controls">
@@ -195,7 +198,7 @@ function renderPlayer(isSeries,seasons){
    const eps=keys.filter(k=>+k.split('-')[0]===s).map(k=>+k.split('-')[1]).sort((a,b)=>a-b);
    epBox.innerHTML=isSeries?`<h2>Episode</h2><div class="eps">${eps.map(e=>
      `<button data-ep="${e}" onclick="playEp(${s},${e})">${e}</button>`).join('')}</div>
-     <p class="small">Episode awal ter-prefetch; episode lain menyusul saat refresh / fallback sumber.</p>`:'';
+     <p class="small">Semua episode bisa diputar langsung di sini.</p>`:'';
    return eps;
  };
  if(isSeries)$('#seasonSel').onchange=()=>{const eps=drawEps();if(eps.length)playEp(+$('#seasonSel').value,eps[0])};
@@ -203,10 +206,17 @@ function renderPlayer(isSeries,seasons){
  playEp(isSeries?seasonList[0]:0, eps[0]??0);
 }
 let curSE=[0,0];
-function playEp(season,ep){
+function fallbackLink(){return `<a href="${esc(cur.url||'#')}" target="_blank" rel="noopener" style="color:#f9a8d4">Buka di sumber ↗</a>`}
+async function playEp(season,ep){
  curSE=[season,ep];
  document.querySelectorAll('.eps button').forEach(b=>b.classList.toggle('on',+b.dataset.ep===ep));
- const data=curStream.episodes[season+'-'+ep]; const v=$('#vid'); if(!data||!v)return;
+ let data=curStream.episodes[season+'-'+ep]; const v=$('#vid'); if(!v)return;
+ if(!data){$('#playNote').textContent='Mengambil stream…';
+  try{const r=await fetch(API_BASE+'/api/stream?detailPath='+encodeURIComponent(cur.detailPath)+'&season='+season+'&episode='+ep+'&subjectId='+cur.subjectId+'&subjectType='+(cur.subjectType||''));
+   const j=await r.json(); if(!r.ok)throw new Error(j.error||r.status);
+   Object.assign(curStream.episodes,j.episodes); data=curStream.episodes[season+'-'+ep];
+  }catch(e){$('#playNote').innerHTML='Gagal ambil stream: '+esc(e.message)+' '+fallbackLink();return}
+  if(!data){$('#playNote').innerHTML='Stream tidak tersedia. '+fallbackLink();return}}
  const streams=[...data.streams].sort((a,b)=>b.resolution-a.resolution);
  const qSel=$('#qSel');
  qSel.innerHTML=streams.map((s,i)=>`<option value="${i}">${s.resolution||''}p ${esc(s.format)}</option>`).join('');
@@ -229,7 +239,7 @@ function playEp(season,ep){
      ((data.subtitles||[]).length?' • subtitle '+data.subtitles.map(x=>x.label).join(', '):'');
  };
  qSel.onchange=setSrc; setSrc();
- const keys=Object.keys(curStream.episodes).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const keys=(curStream._keys||Object.keys(curStream.episodes)).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const idx=keys.findIndex(([s,e])=>s===season&&e===ep);
  $('#prevBtn').onclick=()=>{if(idx>0)playEp(...keys[idx-1])};
  $('#nextBtn').onclick=()=>{if(idx<keys.length-1)playEp(...keys[idx+1])};
