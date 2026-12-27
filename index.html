@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nai MovieBox — Nonton Film, Series & Anime Sub Indo</title>
+<meta name="description" content="Nai MovieBox: film, series, anime subtitle Indonesia, kualitas 360p–1080p.">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#070812;color:#f2f2f8}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(700px 400px at 15% -5%,rgba(124,58,237,.45),transparent 60%),
+ radial-gradient(700px 420px at 90% 0%,rgba(236,72,153,.32),transparent 60%),
+ radial-gradient(800px 500px at 50% 110%,rgba(37,99,235,.35),transparent 60%),#070812}
+header{position:sticky;top:0;z-index:20;display:flex;gap:14px;align-items:center;padding:12px 18px;
+ background:rgba(10,10,24,.72);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+.logo{font-weight:900;font-size:22px;background:linear-gradient(90deg,#a78bfa,#f472b6,#60a5fa);
+ -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;cursor:pointer}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button,.chip{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);
+ padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13px}nav button.on,.chip.on{background:linear-gradient(90deg,#7c3aed,#db2777);border-color:transparent}
+#q{flex:1;min-width:120px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff;
+ border-radius:999px;padding:9px 16px;outline:none}
+main{max-width:1280px;margin:0 auto;padding:0 16px 60px}
+#hero{position:relative;border-radius:20px;overflow:hidden;margin:18px 0;min-height:320px;display:flex;align-items:flex-end;
+ background:#15152b center/cover;border:1px solid rgba(255,255,255,.1)}
+#hero .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,4,14,.94),transparent 65%)}
+#hero .info{position:relative;padding:26px;max-width:680px}#hero h1{margin:0 0 8px;font-size:clamp(26px,5vw,44px)}
+.meta{opacity:.85;font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;border:0;padding:11px 22px;border-radius:12px;
+ font-weight:700;cursor:pointer;font-size:15px}.btn.ghost{background:rgba(255,255,255,.12)}
+h2{margin:28px 0 12px;font-size:20px}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{flex:0 0 150px;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+ border-radius:14px;overflow:hidden;transition:transform .15s}.card:hover{transform:translateY(-3px)}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#1b1b33}
+.card .t{padding:8px 10px;font-size:13px;font-weight:600;line-height:1.3}
+.card .s{padding:0 10px 10px;font-size:11px;opacity:.7}
+.badge{position:absolute;margin:8px;background:rgba(0,0,0,.65);padding:2px 8px;border-radius:999px;font-size:11px}
+.rel{position:relative}.prog{height:4px;background:rgba(255,255,255,.18)}.prog i{display:block;height:100%;background:#f472b6}
+#modal{position:fixed;inset:0;z-index:40;background:rgba(3,3,10,.82);backdrop-filter:blur(6px);display:none;overflow:auto}
+#modal.open{display:block}.sheet{max-width:900px;margin:26px auto;background:rgba(18,18,36,.92);
+ border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px}
+.sheet .top{display:flex;gap:18px;flex-wrap:wrap}.sheet img.poster{width:170px;border-radius:14px;aspect-ratio:2/3;object-fit:cover}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+select{background:#1c1c38;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px}
+.eps{display:flex;gap:7px;flex-wrap:wrap}.eps button{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.15);
+ border-radius:9px;padding:7px 12px;cursor:pointer}.eps button.on{background:linear-gradient(90deg,#7c3aed,#db2777)}
+.cast{display:flex;gap:12px;overflow-x:auto}.cast div{flex:0 0 84px;text-align:center;font-size:11px}
+.cast img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#222}
+.x{float:right;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+.small{font-size:12px;opacity:.75}footer{opacity:.6;font-size:12px;text-align:center;padding:26px}
+@media(max-width:640px){.card{flex-basis:124px}header{flex-wrap:wrap}}
+</style></head><body>
+<header><div class="logo" onclick="show('home')">🎬 Nai MovieBox</div>
+<nav id="nav"></nav><input id="q" placeholder="Cari film, series, anime…"></header>
+<main>
+<section id="hero"><div class="shade"></div><div class="info" id="heroInfo">Memuat…</div></section>
+<div id="continue"></div><div id="content"></div>
+</main>
+<footer>Nai MovieBox • data diperbarui otomatis • <span id="updated"></span></footer>
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA={}, view='home', genre='Semua', heroIdx=0, heroTimer, cur=null, curStream=null, hls=null;
+const j=async n=>(await fetch('data/'+n)).json();
+async function load(){
+ [DATA.home,DATA.trending,DATA.hot,DATA.catalog,DATA.details,DATA.meta,DATA.streamIdx]=await Promise.all([
+  j('home.json'),j('trending.json'),j('hot.json'),j('catalog.json'),j('details.json'),j('meta.json'),
+  j('streams-index.json').catch(()=>({ids:[]}))]);
+ DATA.byId=new Map(DATA.catalog.map(i=>[i.subjectId,i]));
+ DATA.streamSet=new Set(DATA.streamIdx.ids||[]);
+ $('#updated').textContent='update '+new Date(DATA.meta.updatedAt).toLocaleString('id-ID');
+ renderNav(); renderHero(); renderContinue(); render();
+}
+function renderNav(){
+ const tabs=[['home','Beranda'],['movie','Film'],['series','Series'],['anime','Anime'],['trending','Trending'],['catalog','Katalog']];
+ $('#nav').innerHTML=tabs.map(([v,t])=>`<button class="${view===v?'on':''}" onclick="show('${v}')">${t}</button>`).join('');
+}
+function show(v){view=v;genre='Semua';renderNav();render();scrollTo({top:0,behavior:'smooth'})}
+function heroItems(){return (DATA.home.banners||[]).filter(b=>b.detailPath).slice(0,8)}
+function renderHero(){
+ const items=heroItems(); if(!items.length)return;
+ const b=items[heroIdx%items.length];
+ const full=[...DATA.byId.values()].find(i=>i.detailPath===b.detailPath)||b;
+ $('#hero').style.backgroundImage=`url(${b.image||full.cover||''})`;
+ $('#heroInfo').innerHTML=`<h1>${esc(b.title)}</h1><div class="meta"><span>${esc(full.type||'')}</span>
+  <span>${esc((full.releaseDate||'').slice(0,4))}</span><span>⭐ ${full.imdbRating||'-'}</span>
+  <span>${esc((full.genres||[]).join(', '))}</span></div>
+  <p><button class="btn" onclick="openDetail('${full.subjectId||''}','${esc(b.detailPath)}')">▶ Nonton</button></p>`;
+ clearInterval(heroTimer); heroTimer=setInterval(()=>{heroIdx++;renderHero()},6000);
+}
+function card(i,prog){
+ if(!i||!i.title)return '';
+ return `<div class="card" onclick="openDetail('${i.subjectId}','${esc(i.detailPath||'')}')">
+  <div class="rel"><span class="badge">${DATA.streamSet.has(i.subjectId)?'▶ Play':esc(i.type||'')}</span>
+  <img loading="lazy" src="${esc(i.cover||'')}" alt=""></div>
+  ${prog?`<div class="prog"><i style="width:${prog}%"></i></div>`:''}
+  <div class="t">${esc(i.title)}</div>
+  <div class="s">${esc((i.releaseDate||'').slice(0,4))} • ⭐ ${i.imdbRating||'-'} • ${esc((i.genres||[])[0]||'')}</div></div>`;
+}
+function row(title,items){items=(items||[]).filter(i=>i&&i.title);return items.length?
+ `<h2>${esc(title)}</h2><div class="row">${items.map(i=>card(i)).join('')}</div>`:''}
+function genresOf(items){return ['Semua',...new Set(items.flatMap(i=>i.genres||[]))].slice(0,30)}
+function gridView(title,items){
+ const gs=genresOf(items);
+ const list=genre==='Semua'?items:items.filter(i=>(i.genres||[]).includes(genre));
+ return `<h2>${esc(title)} <span class="small">(${list.length})</span></h2>
+  <div class="controls">${gs.map(g=>`<button class="chip ${genre===g?'on':''}" onclick="genre='${esc(g)}';render()">${esc(g)}</button>`).join('')}</div>
+  <div class="grid">${list.slice(0,240).map(i=>card(i)).join('')}</div>`;
+}
+function render(){
+ const c=$('#content');
+ if(view==='home'){
+  c.innerHTML=row('🔥 Trending',DATA.trending.items.slice(0,24))
+   +((DATA.hot.keywords||[]).length?`<h2>Pencarian Populer</h2><div class="controls">${DATA.hot.keywords.slice(0,20).map(k=>`<button class="chip" onclick="searchFor('${esc(k)}')">${esc(k)}</button>`).join('')}</div>`:'')
+   +DATA.home.sections.slice(0,14).map(sec=>row(sec.title,sec.items)).join('');
+ } else if(view==='trending'){ c.innerHTML=gridView('Trending',DATA.trending.items); }
+ else if(view==='catalog'){ c.innerHTML=gridView('Katalog',DATA.catalog); }
+ else { const items=DATA.catalog.filter(i=>(i.channels||[]).includes(view)||(view!=='anime'&&i.type===view));
+        c.innerHTML=gridView(view==='movie'?'Film':view==='series'?'Series':'Anime',items); }
+}
+function searchFor(k){$('#q').value=k;doSearch(k)}
+function doSearch(k){
+ k=k.trim().toLowerCase(); if(!k){render();return}
+ const list=DATA.catalog.filter(i=>(i.title+' '+(i.genres||[]).join(' ')+' '+(i.country||'')).toLowerCase().includes(k));
+ $('#content').innerHTML=`<h2>Hasil “${esc(k)}” <span class="small">(${list.length})</span></h2>
+  <div class="grid">${list.slice(0,240).map(i=>card(i)).join('')||'<p>Tidak ketemu di katalog.</p>'}</div>`;
+}
+$('#q').addEventListener('input',e=>doSearch(e.target.value));
+
+function watchStore(){try{return JSON.parse(localStorage.getItem('nai-moviebox-watch')||'{}')}catch{return{}}}
+function renderContinue(){
+ const w=Object.values(watchStore()).sort((a,b)=>b.at-a.at).slice(0,12);
+ $('#continue').innerHTML=w.length?`<h2>▶ Lanjut Nonton</h2><div class="row">${w.map(x=>{
+   const i=DATA.byId.get(x.subjectId)||x; const pct=x.dur?Math.min(100,Math.round(x.t/x.dur*100)):0;
+   return card({...i,...x},pct)}).join('')}</div>`:'';
+}
+async function openDetail(subjectId,detailPath){
+ let item=DATA.byId.get(subjectId)||DATA.catalog.find(i=>i.detailPath===detailPath)||{subjectId,detailPath,title:detailPath};
+ const d=DATA.details[item.subjectId]||{};
+ cur={...item,...d}; curStream=null;
+ if(DATA.streamSet.has(cur.subjectId)){
+   try{curStream=await j('streams/'+cur.subjectId+'.json')}catch{}
+ }
+ const seasons=(cur.seasons&&cur.seasons.length)?cur.seasons:(curStream?.seasons||[]);
+ const isSeries=cur.type==='series'||seasons.some(s=>s.maxEpisode>0);
+ $('#sheet').innerHTML=`<button class="x" onclick="closeModal()">✕</button>
+  <div class="top"><img class="poster" src="${esc(cur.cover||'')}">
+   <div style="flex:1;min-width:240px"><h2 style="margin-top:0">${esc(cur.title)}</h2>
+    <div class="meta"><span>${esc(cur.type||'')}</span><span>${esc((cur.releaseDate||'').slice(0,4))}</span>
+    <span>⭐ ${cur.imdbRating||'-'}</span><span>${esc(cur.country||'')}</span>
+    <span>${esc((cur.genres||[]).join(', '))}</span></div>
+    <p class="small">${esc(cur.description||'')}</p>
+    <div id="playerBox"></div></div></div>
+  <div id="epBox"></div>
+  ${(cur.stars||[]).length?`<h2>Pemeran</h2><div class="cast">${cur.stars.slice(0,20).map(s=>`<div><img src="${esc(s.avatar||'')}" loading="lazy"><br>${esc(s.name)}<br><span class="small">${esc(s.character||'')}</span></div>`).join('')}</div>`:''}
+  ${(cur.recommendations||[]).length?row('Rekomendasi',cur.recommendations):''}`;
+ $('#modal').classList.add('open'); document.body.style.overflow='hidden';
+ renderPlayer(isSeries,seasons);
+}
+function closeModal(){const v=$('#vid');if(v)v.pause();if(hls)hls.destroy();
+ $('#modal').classList.remove('open');document.body.style.overflow='';renderContinue()}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+
+function renderPlayer(isSeries,seasons){
+ const box=$('#playerBox'), epBox=$('#epBox');
+ const fallback=`<p><a href="${esc(cur.url||('https://moviebox01.com/detail/'+cur.detailPath))}" target="_blank" rel="noopener">
+   <button class="btn ghost">Buka di sumber ↗</button></a></p>
+   <p class="small">Stream internal tersedia untuk judul teratas; judul/episode ini belum ter-prefetch.</p>`;
+ if(!curStream){box.innerHTML=fallback;epBox.innerHTML='';return}
+ const keys=Object.keys(curStream.episodes||{});
+ if(!keys.length){box.innerHTML=fallback;return}
+ const seasonList=[...new Set(keys.map(k=>+k.split('-')[0]))].sort((a,b)=>a-b);
+ box.innerHTML=`<video id="vid" controls playsinline crossorigin="anonymous"></video>
+  <div class="controls">
+   ${isSeries?`<label>Season <select id="seasonSel">${seasonList.map(s=>`<option value="${s}">${s}</option>`).join('')}</select></label>`:''}
+   <label>Kualitas <select id="qSel"></select></label>
+   <button class="btn ghost" id="prevBtn">⏮ Prev</button>
+   <button class="btn ghost" id="nextBtn">Next ⏭</button>
+  </div><p class="small" id="playNote"></p>`;
+ const drawEps=()=>{
+   const s=isSeries?+$('#seasonSel').value:0;
+   const eps=keys.filter(k=>+k.split('-')[0]===s).map(k=>+k.split('-')[1]).sort((a,b)=>a-b);
+   epBox.innerHTML=isSeries?`<h2>Episode</h2><div class="eps">${eps.map(e=>
+     `<button data-ep="${e}" onclick="playEp(${s},${e})">${e}</button>`).join('')}</div>
+     <p class="small">Episode awal ter-prefetch; episode lain menyusul saat refresh / fallback sumber.</p>`:'';
+   return eps;
+ };
+ if(isSeries)$('#seasonSel').onchange=()=>{const eps=drawEps();if(eps.length)playEp(+$('#seasonSel').value,eps[0])};
+ const eps=drawEps();
+ playEp(isSeries?seasonList[0]:0, eps[0]??0);
+}
+let curSE=[0,0];
+function playEp(season,ep){
+ curSE=[season,ep];
+ document.querySelectorAll('.eps button').forEach(b=>b.classList.toggle('on',+b.dataset.ep===ep));
+ const data=curStream.episodes[season+'-'+ep]; const v=$('#vid'); if(!data||!v)return;
+ const streams=[...data.streams].sort((a,b)=>b.resolution-a.resolution);
+ const qSel=$('#qSel');
+ qSel.innerHTML=streams.map((s,i)=>`<option value="${i}">${s.resolution||''}p ${esc(s.format)}</option>`).join('');
+ const def=streams.findIndex(s=>s.resolution<=720); qSel.value=def>=0?def:0;
+ const setSrc=()=>{
+   const s=streams[+qSel.value]; const t=v.currentTime||0;
+   if(hls){hls.destroy();hls=null}
+   v.querySelectorAll('track').forEach(t=>t.remove());
+   (data.subtitles||[]).forEach((sub,i)=>{
+     const tr=document.createElement('track');tr.kind='subtitles';
+     tr.label=sub.label||sub.lang;tr.srclang=(sub.lang||'id').slice(0,2);
+     tr.src=URL.createObjectURL(new Blob([sub.vtt],{type:'text/vtt'}));
+     if(i===0)tr.default=true; v.appendChild(tr);
+   });
+   if(/\.m3u8(\?|$)/i.test(s.url)&&window.Hls&&Hls.isSupported()){
+     hls=new Hls();hls.loadSource(s.url);hls.attachMedia(v);
+   } else v.src=s.url;
+   v.currentTime=t; v.play().catch(()=>{});
+   $('#playNote').textContent=`${cur.title}${ep?' • S'+season+' E'+ep:''} • ${s.resolution}p`+
+     ((data.subtitles||[]).length?' • subtitle '+data.subtitles.map(x=>x.label).join(', '):'');
+ };
+ qSel.onchange=setSrc; setSrc();
+ const keys=Object.keys(curStream.episodes).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const idx=keys.findIndex(([s,e])=>s===season&&e===ep);
+ $('#prevBtn').onclick=()=>{if(idx>0)playEp(...keys[idx-1])};
+ $('#nextBtn').onclick=()=>{if(idx<keys.length-1)playEp(...keys[idx+1])};
+ v.onended=()=>{if(idx<keys.length-1)playEp(...keys[idx+1])};
+ v.ontimeupdate=()=>{
+   if(!v.duration||v.currentTime<5)return;
+   const w=watchStore();
+   w[cur.subjectId]={subjectId:cur.subjectId,detailPath:cur.detailPath,title:cur.title,cover:cur.cover,
+     type:cur.type,season,ep,t:v.currentTime,dur:v.duration,at:Date.now()};
+   localStorage.setItem('nai-moviebox-watch',JSON.stringify(w));
+ };
+ v.onerror=()=>{$('#playNote').innerHTML='Stream gagal diputar (mungkin kedaluwarsa). '+
+   `<a href="${esc(cur.url||'#')}" target="_blank" rel="noopener" style="color:#f9a8d4">Buka di sumber ↗</a>`};
+}
+load().catch(e=>{$('#heroInfo').textContent='Gagal memuat data: '+e.message});
+</script></body></html>
