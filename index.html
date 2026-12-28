@@ -193,12 +193,12 @@ function renderPlayer(isSeries,seasons){
  if(!keys.length)keys=[isSeries?'1-1':'0-0'];
  curStream._keys=keys;
  const seasonList=[...new Set(keys.map(k=>+k.split('-')[0]))].sort((a,b)=>a-b);
- box.innerHTML=`<video id="vid" controls playsinline referrerpolicy="no-referrer"></video>
+ box.innerHTML=`<iframe id="embed" style="display:none;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe><video id="vid" controls playsinline referrerpolicy="no-referrer"></video>
   <div class="controls">
    ${isSeries?`<label>Season <select id="seasonSel">${seasonList.map(s=>`<option value="${s}">${s}</option>`).join('')}</select></label>`:''}
    <label>Kualitas <select id="qSel"></select></label>
    <button class="btn ghost" id="prevBtn">⏮ Prev</button>
-   <button class="btn ghost" id="nextBtn">Next ⏭</button><button class="btn" id="fsBtn">⛶ Fullscreen</button>
+   <button class="btn ghost" id="nextBtn">Next ⏭</button><button class="btn" id="fsBtn">⛶ Fullscreen</button><button class="btn ghost" id="embedBtn">▶ Player Web</button>
   </div><p class="small" id="playNote"></p>`;
  const drawEps=()=>{
    const s=isSeries?+$('#seasonSel').value:0;
@@ -271,7 +271,11 @@ async function playEp(season,ep){
  };
  qSel.onchange=setSrc; setSrc();
  const fs=async()=>{const v=$('#vid');try{await v.requestFullscreen()}catch{} try{await screen.orientation.lock('landscape')}catch{} v.play().catch(()=>{})};
- $('#fsBtn').onclick=fs; $('#vid').addEventListener('dblclick',fs);
+ $('#fsBtn').onclick=fs;
+ $('#embedBtn').onclick=()=>{const f=$('#embed'),v=$('#vid');
+  if(f.style.display==='none'){f.src='https://moviebox01.com/detail/'+cur.detailPath;f.style.display='block';v.style.display='none';v.pause();
+   $('#playNote').textContent='Player web sumber — pencet play di dalamnya, fullscreen landscape dari tombol di player.'}
+  else{f.removeAttribute('src');f.style.display='none';v.style.display=''}}; $('#vid').addEventListener('dblclick',fs);
  const keys=(curStream._keys||Object.keys(curStream.episodes)).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const idx=keys.findIndex(([s,e])=>s===season&&e===ep);
  $('#prevBtn').onclick=()=>{if(idx>0)playEp(...keys[idx-1])};
