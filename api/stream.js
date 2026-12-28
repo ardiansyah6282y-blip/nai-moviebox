@@ -13,7 +13,7 @@ export default async function handler(req,res){
    return res.status(200).json(d);
   }
   const info=await getStream(detailPath,{season:season!==undefined?Number(season):undefined,episode:episode!==undefined?Number(episode):undefined,subjectId,subjectType:subjectType?Number(subjectType):undefined});
-  const streams=[...info.streams,...info.hls].filter(s=>!s.vipLocked);
+  const streams=[...info.streams,...info.hls,...(info.downloads||[])].filter(s=>!s.vipLocked);
   const subtitles=[];
   for(const sub of (info.subtitles||[]).slice(0,4)){
    try{const r=await fetch(sub.url);if(r.ok)subtitles.push({lang:sub.lang,label:sub.label,vtt:srt2vtt(await r.text())})}catch{}
