@@ -222,7 +222,7 @@ async function clientStream(season,ep){
  const h2={...H,'x-fetc-url':'h5sec\u00a0','x-fetch-thief':'everyday\u00a0','X-No-High-Risk-Restrict':'1','X-Source':'hola'};
  if(tok){h2.Authorization='Bearer '+tok}
  const q=new URLSearchParams({subjectId:cur.subjectId,se:season,ep:ep,detailPath:cur.detailPath,streamSignType:1});
- let r=await fetch('https://h5.aoneroom.com/wefeed-h5-bff/web/subject/play?subjectId='+cur.subjectId+'&se='+season+'&ep='+ep,{headers:{...h2,Referer:'https://h5.aoneroom.com/'}}).catch(()=>null);
+ let r=await fetch('https://h5.aoneroom.com/wefeed-h5-bff/web/subject/play?subjectId='+cur.subjectId+'&se='+season+'&ep='+ep,{headers:{'X-Client-Info':JSON.stringify({timezone:'Asia/Jakarta'})}}).catch(()=>null);
  let j=r?await r.clone().json().catch(()=>null):null;
  if(!j||j.code!==0){r=await fetch('https://h5-api.aoneroom.com/wefeed-h5api-bff/subject/play?'+q,{headers:h2});j=await r.json();}
  if(j.code!==0)throw new Error(j.message||'play gagal');
