@@ -193,7 +193,7 @@ function renderPlayer(isSeries,seasons){
  if(!keys.length)keys=[isSeries?'1-1':'0-0'];
  curStream._keys=keys;
  const seasonList=[...new Set(keys.map(k=>+k.split('-')[0]))].sort((a,b)=>a-b);
- box.innerHTML=`<iframe id="embed" style="display:none;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe><video id="vid" controls playsinline referrerpolicy="no-referrer"></video>
+ box.innerHTML=`<iframe id="embed" style="display:none;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe><video id="vid" controls playsinline referrerpolicy="unsafe-url"></video>
   <div class="controls">
    ${isSeries?`<label>Season <select id="seasonSel">${seasonList.map(s=>`<option value="${s}">${s}</option>`).join('')}</select></label>`:''}
    <label>Kualitas <select id="qSel"></select></label>
