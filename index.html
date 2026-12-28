@@ -216,9 +216,9 @@ let curSE=[0,0];
 function fallbackLink(){return `<a href="${esc(cur.url||'#')}" target="_blank" rel="noopener" style="color:#f9a8d4">Buka di sumber ↗</a>`}
 
 async function clientStream(season,ep){
- const h2={'x-fetc-url':'h5sec\u00a0','x-fetch-thief':'everyday\u00a0','Accept':'application/json','X-Client-Info':JSON.stringify({timezone:'Asia/Jakarta'}),'X-Source':''};
+ const h2={'x-fetc-url':'h5sec\u00a0','x-fetch-thief':'everyday\u00a0','Accept':'application/json','X-Client-Info':JSON.stringify({timezone:'Asia/Jakarta'}),'X-Source':'','X-Request-Lang':'en'};
  const q=new URLSearchParams({subjectId:cur.subjectId,se:season,ep:ep,detailPath:cur.detailPath,streamSignType:1});
- let r=await fetch('https://moviebox01.com/wefeed-h5api-bff/subject/play?'+q,{headers:h2}).catch(()=>null);
+ let r=await fetch('https://moviebox01.com/wefeed-h5api-bff/subject/play?'+q,{headers:h2,referrerPolicy:'unsafe-url'}).catch(()=>null);
  let j=r?await r.clone().json().catch(()=>null):null;
  if(!j||j.code!==0){r=await fetch('https://h5-api.aoneroom.com/wefeed-h5api-bff/subject/play?'+q,{headers:h2});j=await r.json();}
  if(j.code!==0)throw new Error(j.message||'play gagal');
