@@ -226,7 +226,7 @@ async function playEp(season,ep){
   if(!data){$('#playNote').innerHTML='Stream tidak tersedia. '+fallbackLink();return}}
  const streams=[...data.streams].sort((a,b)=>b.resolution-a.resolution);
  const qSel=$('#qSel');
- qSel.innerHTML=streams.map((s,i)=>`<option value="${i}">${s.resolution||''}p ${esc(s.format)}</option>`).join('');
+ qSel.innerHTML=streams.map((s,i)=>`<option value="${i}">${s.format==='DASH'?'DASH Auto':(s.resolution||'')+'p '+esc(s.format)}</option>`).join('');
  const def=streams.findIndex(s=>s.resolution<=720); qSel.value=def>=0?def:0;
  const setSrc=()=>{
    const s=streams[+qSel.value]; const t=v.currentTime||0;
@@ -238,7 +238,10 @@ async function playEp(season,ep){
      tr.src=URL.createObjectURL(new Blob([sub.vtt],{type:'text/vtt'}));
      if(i===0)tr.default=true; v.appendChild(tr);
    });
-   if(/\.m3u8(\?|$)/i.test(s.url)&&window.Hls&&Hls.isSupported()){
+   if(/\.mpd(\?|$)/i.test(s.url)){
+     const go=()=>{window.__dash=dashjs.MediaPlayer().create();window.__dash.initialize(v,s.url,true)};
+     if(window.dashjs)go();else{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/dashjs@4/dist/dash.all.min.js';sc.onload=go;document.head.appendChild(sc)}
+   } else if(/\.m3u8(\?|$)/i.test(s.url)&&window.Hls&&Hls.isSupported()){
      hls=new Hls();hls.loadSource(s.url);hls.attachMedia(v);
    } else v.src=s.url;
    v.currentTime=t; v.play().catch(()=>{});
