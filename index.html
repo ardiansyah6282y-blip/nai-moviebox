@@ -49,7 +49,14 @@ select{background:#1c1c38;color:#fff;border:1px solid rgba(255,255,255,.2);borde
 .cast img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#222}
 .x{float:right;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
 .small{font-size:12px;opacity:.75}footer{opacity:.6;font-size:12px;text-align:center;padding:26px}
-@media(max-width:640px){.card{flex-basis:124px}header{flex-wrap:wrap}}
+@media(max-width:640px){.card{flex-basis:124px}header{flex-wrap:wrap}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+ .sheet{margin:0;border-radius:0;min-height:100dvh;padding:14px}
+ #hero{min-height:300px}#hero .info{padding:18px}
+ video{max-height:56dvh}.controls{gap:8px}.controls .btn,.controls select{flex:1}
+ .top{flex-direction:column}.poster{width:150px}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:18px}
+ .sheet{max-width:980px}video{max-height:72vh}}
 </style></head><body>
 <header><div class="logo" onclick="show('home')">🎬 Nai MovieBox</div>
 <nav id="nav"></nav><input id="q" placeholder="Cari film, series, anime…"></header>
