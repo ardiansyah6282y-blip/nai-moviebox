@@ -191,7 +191,7 @@ function renderPlayer(isSeries,seasons){
    ${isSeries?`<label>Season <select id="seasonSel">${seasonList.map(s=>`<option value="${s}">${s}</option>`).join('')}</select></label>`:''}
    <label>Kualitas <select id="qSel"></select></label>
    <button class="btn ghost" id="prevBtn">⏮ Prev</button>
-   <button class="btn ghost" id="nextBtn">Next ⏭</button>
+   <button class="btn ghost" id="nextBtn">Next ⏭</button><button class="btn" id="fsBtn">⛶ Fullscreen</button>
   </div><p class="small" id="playNote"></p>`;
  const drawEps=()=>{
    const s=isSeries?+$('#seasonSel').value:0;
@@ -239,6 +239,8 @@ async function playEp(season,ep){
      ((data.subtitles||[]).length?' • subtitle '+data.subtitles.map(x=>x.label).join(', '):'');
  };
  qSel.onchange=setSrc; setSrc();
+ const fs=()=>{const v=$('#vid');if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();v.play().catch(()=>{})};
+ $('#fsBtn').onclick=fs; $('#vid').addEventListener('dblclick',fs);
  const keys=(curStream._keys||Object.keys(curStream.episodes)).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const idx=keys.findIndex(([s,e])=>s===season&&e===ep);
  $('#prevBtn').onclick=()=>{if(idx>0)playEp(...keys[idx-1])};
