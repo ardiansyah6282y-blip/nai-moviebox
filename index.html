@@ -234,7 +234,7 @@ async function playEp(season,ep){
  document.querySelectorAll('.eps button').forEach(b=>b.classList.toggle('on',+b.dataset.ep===ep));
  let data=null; const v=$('#vid'); if(!v)return;
  if(!data){$('#playNote').textContent='Mengambil stream…';
-  try{const cs=await clientStream(season,ep).catch(()=>null);
+  try{const cs=await clientStream(season,ep).catch(e=>{window.__dbg='client gagal: '+e.message;return null}); if(cs)window.__dbg='client OK '+cs.length+' stream';
    if(cs){curStream.episodes[season+'-'+ep]={streams:cs,subtitles:[]};data=curStream.episodes[season+'-'+ep];}
    else{const r=await fetch(API_BASE+'/api/stream?detailPath='+encodeURIComponent(cur.detailPath)+'&season='+season+'&episode='+ep+'&subjectId='+cur.subjectId+'&subjectType='+(cur.subjectType||''));
    const j=await r.json(); if(!r.ok)throw new Error(j.error||r.status);
@@ -284,8 +284,8 @@ async function playEp(season,ep){
      type:cur.type,season,ep,t:v.currentTime,dur:v.duration,at:Date.now()};
    localStorage.setItem('nai-moviebox-watch',JSON.stringify(w));
  };
- v.onerror=()=>{$('#playNote').innerHTML='Stream gagal diputar (mungkin kedaluwarsa). '+
-   `<a href="${esc(cur.url||'#')}" target="_blank" rel="noopener" style="color:#f9a8d4">Buka di sumber ↗</a>`};
+ v.onerror=()=>{const s=streams[Number(qSel.value)]||{};let host='';try{host=new URL(s.url).host}catch{}
+   $('#playNote').textContent='Stream gagal. Debug: '+(window.__dbg||'-')+' | host '+host+' | kode '+(v.error?v.error.code:'-')};
 }
 load().catch(e=>{$('#heroInfo').textContent='Gagal memuat data: '+e.message});
 </script></body></html>
