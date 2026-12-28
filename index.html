@@ -214,14 +214,33 @@ function renderPlayer(isSeries,seasons){
 }
 let curSE=[0,0];
 function fallbackLink(){return `<a href="${esc(cur.url||'#')}" target="_blank" rel="noopener" style="color:#f9a8d4">Buka di sumber ↗</a>`}
+
+async function clientStream(season,ep){
+ const H={'Accept':'application/json','Content-Type':'application/json','X-Client-Info':JSON.stringify({timezone:'Asia/Jakarta'}),'X-Request-Lang':'en'};
+ const t=await fetch('https://h5-api.aoneroom.com/wefeed-h5api-bff/subject/everyone-search',{headers:H});
+ const xu=t.headers.get('x-user'); let tok=''; try{tok=JSON.parse(xu).token||''}catch{}
+ const h2={...H,'x-fetc-url':'h5sec\u00a0','x-fetch-thief':'everyday\u00a0','X-No-High-Risk-Restrict':'1','X-Source':'hola'};
+ if(tok){h2.Authorization='Bearer '+tok}
+ const q=new URLSearchParams({subjectId:cur.subjectId,se:season,ep:ep,detailPath:cur.detailPath,streamSignType:1});
+ const r=await fetch('https://h5-api.aoneroom.com/wefeed-h5api-bff/subject/play?'+q,{headers:h2});
+ const j=await r.json(); if(j.code!==0)throw new Error(j.message||'play gagal');
+ const d=j.data||{};
+ const streams=[...(d.streams||[]),...(d.hls||[]),...(d.dash||[]).map(s=>({...s,format:'DASH',resolutions:0}))]
+  .filter(s=>s.url&&!s.vipLocked).map(s=>({format:s.format||'MP4',resolution:Number(s.resolutions)||0,url:s.url,duration:s.duration||0}));
+ if(!streams.length||streams.every(s=>s.duration&&s.duration<=60))throw new Error('stream preview saja');
+ return streams;
+}
+
 async function playEp(season,ep){
  curSE=[season,ep];
  document.querySelectorAll('.eps button').forEach(b=>b.classList.toggle('on',+b.dataset.ep===ep));
- let data=curStream.episodes[season+'-'+ep]; const v=$('#vid'); if(!v)return;
+ let data=null; const v=$('#vid'); if(!v)return;
  if(!data){$('#playNote').textContent='Mengambil stream…';
-  try{const r=await fetch(API_BASE+'/api/stream?detailPath='+encodeURIComponent(cur.detailPath)+'&season='+season+'&episode='+ep+'&subjectId='+cur.subjectId+'&subjectType='+(cur.subjectType||''));
+  try{const cs=await clientStream(season,ep).catch(()=>null);
+   if(cs){curStream.episodes[season+'-'+ep]={streams:cs,subtitles:[]};data=curStream.episodes[season+'-'+ep];}
+   else{const r=await fetch(API_BASE+'/api/stream?detailPath='+encodeURIComponent(cur.detailPath)+'&season='+season+'&episode='+ep+'&subjectId='+cur.subjectId+'&subjectType='+(cur.subjectType||''));
    const j=await r.json(); if(!r.ok)throw new Error(j.error||r.status);
-   Object.assign(curStream.episodes,j.episodes); data=curStream.episodes[season+'-'+ep];
+   Object.assign(curStream.episodes,j.episodes); data=curStream.episodes[season+'-'+ep];}
   }catch(e){$('#playNote').innerHTML='Gagal ambil stream: '+esc(e.message)+' '+fallbackLink();return}
   if(!data){$('#playNote').innerHTML='Stream tidak tersedia. '+fallbackLink();return}}
  const streams=[...data.streams].sort((a,b)=>b.resolution-a.resolution);
@@ -249,7 +268,7 @@ async function playEp(season,ep){
      ((data.subtitles||[]).length?' • subtitle '+data.subtitles.map(x=>x.label).join(', '):'');
  };
  qSel.onchange=setSrc; setSrc();
- const fs=()=>{const v=$('#vid');if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();v.play().catch(()=>{})};
+ const fs=async()=>{const v=$('#vid');try{await v.requestFullscreen()}catch{} try{await screen.orientation.lock('landscape')}catch{} v.play().catch(()=>{})};
  $('#fsBtn').onclick=fs; $('#vid').addEventListener('dblclick',fs);
  const keys=(curStream._keys||Object.keys(curStream.episodes)).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const idx=keys.findIndex(([s,e])=>s===season&&e===ep);
